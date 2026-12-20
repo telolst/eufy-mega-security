@@ -7592,24 +7592,6 @@ export class EufyProvider implements CameraProvider, CaptchaProvider {
     return this.#queuePanControl(serial, "zoom", (session) => session.zoom(level));
   }
 
-  /** Nudge a T8170 one pan/tilt step through the shared pan-control queue. */
-  panTiltCamera(serial: string, direction: "left" | "right" | "up" | "down", step?: "very_fine" | "fine" | "normal" | "coarse" | "very_coarse"): Promise<void> {
-    const device = this.#devices.get(serial);
-    if (!device || device.model !== "T8170") {
-      return Promise.reject(new Error("Pan/tilt is not supported for this camera"));
-    }
-    return this.#queuePanControl(serial, "pan_tilt", (session) => (step === undefined ? session.panTilt(direction) : session.panTiltStep(direction, step)));
-  }
-
-  /** Set the T8170 digital zoom through the shared pan-control queue. */
-  zoomCamera(serial: string, level: number): Promise<void> {
-    const device = this.#devices.get(serial);
-    if (!device || device.model !== "T8170") {
-      return Promise.reject(new Error("Zoom is not supported for this camera"));
-    }
-    return this.#queuePanControl(serial, "zoom", (session) => session.zoom(level));
-  }
-
   /**
    * Serialize pan actions on a decoded viewer or a separately owned control peer.
    * Separate peers retain their reservation through local disconnect completion,
