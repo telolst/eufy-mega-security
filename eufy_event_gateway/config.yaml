@@ -1,5 +1,5 @@
 name: Eufy Mega Security (Dev)
-version: "0.1.299-dev"
+version: "0.1.299-dev1"
 slug: eufy_mega_dev
 description: Event-first Eufy camera bridge for Home Assistant
 url: https://github.com/mscodemonkey/eufy-mega-security
