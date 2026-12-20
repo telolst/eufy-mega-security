@@ -599,7 +599,8 @@ export function supportsSoloCamPresetControl(
   route: Pick<PpcsStreamRoute, "homeBaseAttached" | "peer"> | null,
   routeReady: boolean,
 ): boolean {
-  return supportsStandalonePanControl(device, route, routeReady) ||
+  return supportsStandalonePanControl(device, route, routeReady)
+    || supportsT8170PanControl(device, route, routeReady) ||
     (device.model === "T8171" && device.deviceType === 88 && device.channel === 1 && Boolean(device.adminUserId) && routeReady &&
       route?.homeBaseAttached === true && route.peer.model === "T8030" && route.peer.serial !== device.serial);
 }
@@ -674,7 +675,22 @@ export function supportsStandaloneAiTracking(
 export function supportsPresetPositions(
   device: Pick<MegaInventoryDevice, "model"> & Partial<Pick<MegaInventoryDevice, "deviceType">>,
 ): boolean {
-  return device.model.toUpperCase().startsWith("T817L") || (device.model === "T8171" && device.deviceType === 88);
+  return device.model.toUpperCase().startsWith("T817L") || (device.model === "T8171" && device.deviceType === 88)
+    || (device.model === "T8170" && device.deviceType === 48);
+}
+
+/**
+ * Admit the SoloCam S340 (T8170) on its own direct route. Stored presets
+ * (6034/6035) and pan/tilt steps (6030) were verified on hardware.
+ */
+export function supportsT8170PanControl(
+  device: Pick<MegaInventoryDevice, "serial" | "model" | "deviceType" | "channel" | "adminUserId">,
+  route: Pick<PpcsStreamRoute, "homeBaseAttached" | "peer"> | null,
+  routeReady: boolean,
+): boolean {
+  return device.model === "T8170" && device.deviceType === 48 && device.channel === 0
+    && Boolean(device.adminUserId) && routeReady
+    && route?.homeBaseAttached === false && route.peer.serial === device.serial;
 }
 
 /** Safe, grouped inventory evidence suitable for copied support logs. */
@@ -2157,6 +2173,8 @@ export class EufyProvider implements CameraProvider, CaptchaProvider {
       catalogueStatus: profile ? "ready_to_test" : "recognised", firmware: device.firmware, hardwareVersion: device.hardwareVersion ?? null, firmwareSubVersion: device.firmwareSubVersion ?? null,
       firmwareUpdateAvailable: device.firmwareUpdateAvailable ?? null, rssi: device.reads.rssi ?? null, audioSettings: null, reportedSettings: profile ? { streamingQualityTier: values.quality, imageFlipped: null, statusLedEnabled: null, soundDetectionEnabled: null } : null,
       enabled: null, motionDetectionEnabled: null, guardMode: null, nightVisionMode: values.night,
+      panTiltControlSupported: false,
+      zoomControlSupported: false,
       nvrPanControlSupported: !!profile && (profile.movementView === null || view === profile.movementView || view === profile.stackedView),
       directionalPanControlSupported: false,
       nvrOpticalZoomControlSupported: !!profile?.opticalZoom && (profile.movementView === null || view === profile.movementView || view === profile.stackedView),
@@ -7122,6 +7140,8 @@ export class EufyProvider implements CameraProvider, CaptchaProvider {
         && device.channel !== null
         && device.adminUserId !== null
         && isPpcsRouteReady(device, this.#devices, dskPeerSerials),
+      panTiltControlSupported: soloCamPanControlsSupported && device.model === "T8170",
+      zoomControlSupported: soloCamPanControlsSupported && device.model === "T8170",
       presetPositionControlSupported: this.#c37ControlRouteReady(device) || t817lControlsSupported || soloCamPanControlsSupported
         || supportsStandaloneC31Presets(device, route, isPpcsRouteReady(device, this.#devices, dskPeerSerials)),
       storedRecordingsSupported: supportsSoloCamStoredRecordings(device, route, isPpcsRouteReady(device, this.#devices, dskPeerSerials))
@@ -7456,9 +7476,13 @@ export class EufyProvider implements CameraProvider, CaptchaProvider {
     await this.#queuePanControl(serial, "preset_query", async (session, current, observe) => {
       observe("query");
       positions = await session.queryPresetPositions(current);
+      this.#presetPositionCache.set(serial, positions);
     });
     return positions;
   }
+
+  /** Last preset occupancy per camera; a live viewer session cannot carry the 6034 query. */
+  readonly #presetPositionCache = new Map<string, readonly CameraPresetPosition[]>();
 
   /** Move once to an enabled stored position after refreshing slot occupancy. */
   selectCameraPresetPosition(serial: string, index: number): Promise<void> {
@@ -7470,8 +7494,17 @@ export class EufyProvider implements CameraProvider, CaptchaProvider {
     }
     return this.#queuePanControl(serial, "preset_position", async (session, current, observe) => {
       observe("query");
-      const positions = await session.queryPresetPositions(current);
-      if (!positions.some((position) => position.index === index && position.enabled)) {
+      let positions: readonly CameraPresetPosition[] | undefined;
+      try {
+        positions = await session.queryPresetPositions(current);
+        this.#presetPositionCache.set(serial, positions);
+      } catch (error) {
+        // A live viewer session rejects the occupancy query; reuse the last read.
+        // Without a cached read the move proceeds: HA only offers enabled slots.
+        if (!String(error).includes("requires a control session")) throw error;
+        positions = this.#presetPositionCache.get(serial);
+      }
+      if (positions && !positions.some((position) => position.index === index && position.enabled)) {
         throw new Error("Camera preset position is not enabled");
       }
       current();
@@ -7539,6 +7572,42 @@ export class EufyProvider implements CameraProvider, CaptchaProvider {
     this.#assertLegacyCamera(serial);
     this.#assertNoModelTrial(serial);
     return this.#queuePanControl(serial, "auto_cruise", (session) => session.writeAutoCruise(enabled));
+  }
+
+  /** Nudge a T8170 one pan/tilt step through the shared pan-control queue. */
+  panTiltCamera(serial: string, direction: "left" | "right" | "up" | "down", step?: "very_fine" | "fine" | "normal" | "coarse" | "very_coarse"): Promise<void> {
+    const device = this.#devices.get(serial);
+    if (!device || device.model !== "T8170") {
+      return Promise.reject(new Error("Pan/tilt is not supported for this camera"));
+    }
+    return this.#queuePanControl(serial, "pan_tilt", (session) => (step === undefined ? session.panTilt(direction) : session.panTiltStep(direction, step)));
+  }
+
+  /** Set the T8170 digital zoom through the shared pan-control queue. */
+  zoomCamera(serial: string, level: number): Promise<void> {
+    const device = this.#devices.get(serial);
+    if (!device || device.model !== "T8170") {
+      return Promise.reject(new Error("Zoom is not supported for this camera"));
+    }
+    return this.#queuePanControl(serial, "zoom", (session) => session.zoom(level));
+  }
+
+  /** Nudge a T8170 one pan/tilt step through the shared pan-control queue. */
+  panTiltCamera(serial: string, direction: "left" | "right" | "up" | "down", step?: "very_fine" | "fine" | "normal" | "coarse" | "very_coarse"): Promise<void> {
+    const device = this.#devices.get(serial);
+    if (!device || device.model !== "T8170") {
+      return Promise.reject(new Error("Pan/tilt is not supported for this camera"));
+    }
+    return this.#queuePanControl(serial, "pan_tilt", (session) => (step === undefined ? session.panTilt(direction) : session.panTiltStep(direction, step)));
+  }
+
+  /** Set the T8170 digital zoom through the shared pan-control queue. */
+  zoomCamera(serial: string, level: number): Promise<void> {
+    const device = this.#devices.get(serial);
+    if (!device || device.model !== "T8170") {
+      return Promise.reject(new Error("Zoom is not supported for this camera"));
+    }
+    return this.#queuePanControl(serial, "zoom", (session) => session.zoom(level));
   }
 
   /**
@@ -7659,6 +7728,7 @@ export class EufyProvider implements CameraProvider, CaptchaProvider {
         ? !device.model.toUpperCase().startsWith("T817L") && !supportsSoloCamPresetControl(device, route, true)
           && !(PanTiltController && this.#panTiltAdmitted(device, PanTiltController))
         : !supportsStandalonePanControl(device, route, true) && !supportsStandaloneC31Presets(device, route, true)
+          && !supportsT8170PanControl(device, route, true)
           && !this.#c37ControlRouteReady(device)
           && !(PanTiltController && this.#panTiltAdmitted(device, PanTiltController)))) {
       throw new Error("Camera pan controls require a verified ready route");

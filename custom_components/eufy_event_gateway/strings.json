@@ -100,6 +100,24 @@
       },
       "nvr_zoom_3": {
         "name": "Optical zoom 3x"
+      },
+      "camera_pan_tilt_left": {
+        "name": "Pan left"
+      },
+      "camera_pan_tilt_right": {
+        "name": "Pan right"
+      },
+      "camera_pan_tilt_up": {
+        "name": "Tilt up"
+      },
+      "camera_pan_tilt_down": {
+        "name": "Tilt down"
+      },
+      "camera_zoom_1": {
+        "name": "Zoom 1x"
+      },
+      "camera_zoom_3": {
+        "name": "Zoom 3x"
       }
     },
     "alarm_control_panel": {
@@ -202,6 +220,16 @@
       }
     },
     "select": {
+      "camera_pan_step": {
+        "name": "Pan step",
+        "state": {
+            "very_fine": "Very fine",
+            "fine": "Fine",
+            "normal": "Normal",
+            "coarse": "Coarse",
+            "very_coarse": "Very coarse"
+        }
+      },
       "lock_auto_lock_delay": {
         "name": "Auto-lock delay",
         "state": {

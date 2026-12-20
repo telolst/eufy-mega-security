@@ -19,6 +19,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers import entity_registry as er
 
 from . import EufyGatewayConfigEntry
 from .client import GatewayClientError
@@ -129,6 +130,20 @@ async def async_setup_entry(
                         continue
                     known.add(light_key)
                     entities.append(EufyCameraLightButton(coordinator, serial, enabled))
+            if camera.get("panTiltControlSupported") is True:
+                for direction in PAN_TILT_DIRECTIONS:
+                    pan_key = (serial, f"pan_tilt_{direction}")
+                    if pan_key in known:
+                        continue
+                    known.add(pan_key)
+                    entities.append(EufyCameraPanTiltButton(coordinator, serial, direction))
+            if camera.get("zoomControlSupported") is True:
+                for level in CAMERA_ZOOM_LEVELS:
+                    zoom_key = (serial, f"zoom_{level}")
+                    if zoom_key in known:
+                        continue
+                    known.add(zoom_key)
+                    entities.append(EufyCameraZoomButton(coordinator, serial, level))
             for capability, entity_type in (
                 ("aiTrackingControlSupported", EufyCameraAiTrackingButton),
                 ("autoCruiseControlSupported", EufyCameraAutoCruiseButton),
@@ -476,3 +491,82 @@ class EufyNvrControlButton(EufyGatewayEntity, ButtonEntity):
                 await self.coordinator.client.perform_nvr_live_control(self.serial, direction=self._action)
         except GatewayClientError as error:
             raise HomeAssistantError(str(error)) from error
+
+
+_PAN_TILT_ICONS = {
+    "left": "mdi:arrow-left-bold",
+    "right": "mdi:arrow-right-bold",
+    "up": "mdi:arrow-up-bold",
+    "down": "mdi:arrow-down-bold",
+}
+PAN_TILT_DIRECTIONS = tuple(_PAN_TILT_ICONS)
+
+
+class EufyCameraPanTiltButton(EufyGatewayEntity, ButtonEntity):
+    """Nudge a pan/tilt camera one step without claiming a position state."""
+
+    def __init__(
+        self,
+        coordinator: EufyGatewayCoordinator,
+        serial: str,
+        direction: str,
+    ) -> None:
+        """Bind one movement direction to a capability-backed camera."""
+        EufyGatewayEntity.__init__(self, coordinator, serial)
+        ButtonEntity.__init__(self)
+        self._direction = direction
+        self._attr_unique_id = f"{serial}_camera_pan_tilt_{direction}"
+        self._attr_translation_key = f"camera_pan_tilt_{direction}"
+        self._attr_icon = _PAN_TILT_ICONS[direction]
+
+    @property
+    def available(self) -> bool:
+        """Disable the action when fresh inventory withdraws pan/tilt support."""
+        return super().available and self.camera.get("panTiltControlSupported") is True
+
+    def _pan_step(self) -> str:
+        """Return the step chosen in this camera's Pan step select, or normal."""
+        entity_id = er.async_get(self.hass).async_get_entity_id("select", DOMAIN, f"{self.serial}_camera_pan_step")
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return state.state if state is not None and state.state in PAN_STEP_VALUES else "normal"
+
+    async def async_press(self) -> None:
+        """Send one movement step and never retry an ambiguous acknowledgement."""
+        try:
+            await self.coordinator.client.pan_tilt_camera(self.serial, self._direction, self._pan_step())
+        except GatewayClientError as error:
+            raise HomeAssistantError(f"Could not move camera: {error}") from error
+
+
+CAMERA_ZOOM_LEVELS = (1, 3)
+PAN_STEP_VALUES = ("very_fine", "fine", "normal", "coarse", "very_coarse")
+
+
+class EufyCameraZoomButton(EufyGatewayEntity, ButtonEntity):
+    """Set the digital zoom of a running live view without claiming a zoom state."""
+
+    def __init__(
+        self,
+        coordinator: EufyGatewayCoordinator,
+        serial: str,
+        level: int,
+    ) -> None:
+        """Bind one zoom level to a capability-backed camera."""
+        EufyGatewayEntity.__init__(self, coordinator, serial)
+        ButtonEntity.__init__(self)
+        self._level = level
+        self._attr_unique_id = f"{serial}_camera_zoom_{level}"
+        self._attr_translation_key = f"camera_zoom_{level}"
+        self._attr_icon = "mdi:magnify-plus-outline" if level > 1 else "mdi:magnify-minus-outline"
+
+    @property
+    def available(self) -> bool:
+        """Disable the action when fresh inventory withdraws zoom support."""
+        return super().available and self.camera.get("zoomControlSupported") is True
+
+    async def async_press(self) -> None:
+        """Send one absolute zoom level; the camera resets to 1x for every new live view."""
+        try:
+            await self.coordinator.client.zoom_camera(self.serial, self._level)
+        except GatewayClientError as error:
+            raise HomeAssistantError(f"Could not zoom camera: {error}") from error

@@ -3146,6 +3146,67 @@ export class FirstPartyPpcsSession {
   }
 
   /**
+   * Set the T8170 digital zoom factor (1-12 in steps of 0.5) on the running stream.
+   * The camera expects command 6203 inside a level-two protected 1350 transfer
+   * envelope; the 1700 control envelope is acknowledged but ignored. Every new
+   * live view starts at 1x again, so no zoom state is claimed.
+   */
+  async zoom(level: number): Promise<void> {
+    if (this.#alarmRead) throw new Error("Alarm state read owns this session");
+    if (!this.#remote) throw new Error("Camera zoom session is not connected");
+    if (this.#options.cameraModel !== "T8170" || this.#options.homeBaseAttached || this.#options.channel !== 0) {
+      throw new Error("Camera zoom requires the standalone T8170 channel-zero route");
+    }
+    if (!this.#options.accountId) throw new Error("Camera zoom requires an owning account");
+    if (!Number.isFinite(level) || level < 1 || level > 12 || !Number.isInteger(level * 2)) throw new Error("Unsupported zoom level");
+    await this.#waitForLevel2Key();
+    const value = { account_id: this.#options.accountId, cmd: 6203, mChannel: 0, mValue3: 0,
+      payload: { x: 0, y: 0, w: 0, h: 0, offset: false, orgZoom: 0, dstZoom: level }, transaction: `${Date.now()}` };
+    this.#zoomLevel = level;
+    // Absolute writes tolerate retransmission, as with the other native 1350 preferences.
+    for (let transmission = 0; transmission < 3; transmission += 1) {
+      this.#sendCommand(1350, rawPayload(encryptLevel2(Buffer.from(JSON.stringify(value)), this.#level2Key!, this.#level2Seq++), 0, 8, [8, 0], 0));
+      await delay(200);
+    }
+  }
+
+  /** Zoom last sent on this session; every new stream starts at 1x again. */
+  #zoomLevel = 1;
+
+  /**
+   * Move one user-selected pan/tilt step. The firmware divides one step by the
+   * zoom hint, so finer steps send a larger hint and coarser steps repeat the base
+   * step. The zoom set on this session scales the hint so the image moves a
+   * similar distance at 1x and 3x. The motor stops getting finer around hint 4.
+   */
+  async panTiltStep(direction: "left" | "right" | "up" | "down", step: "very_fine" | "fine" | "normal" | "coarse" | "very_coarse"): Promise<void> {
+    const divisor = step === "very_fine" ? 4 : step === "fine" ? 2 : 1;
+    const repeats = step === "very_coarse" ? 3 : step === "coarse" ? 2 : 1;
+    const hint = Math.min(12, Math.round(divisor * this.#zoomLevel * 2) / 2);
+    for (let index = 0; index < repeats; index += 1) {
+      if (index > 0) await delay(500);
+      await this.panTilt(direction, hint > 1 ? hint : undefined);
+    }
+  }
+
+  /**
+   * Nudge the camera one firmware-defined pan/tilt step. Command 6030 with
+   * cmd_type 1 and rotate_type 1-4 (left, right, up, down) was verified on the T8170.
+   */
+  async panTilt(direction: "left" | "right" | "up" | "down", zoom?: number): Promise<void> {
+    if (zoom !== undefined && (!Number.isFinite(zoom) || zoom < 1 || zoom > 12 || !Number.isInteger(zoom * 2))) {
+      throw new Error("Unsupported pan/tilt zoom hint");
+    }
+    const rotateType = { left: 1, right: 2, up: 3, down: 4 }[direction];
+    await this.#sendControlPayload(6030, {
+      cmd_type: 1,
+      rotate_type: rotateType,
+      // The app sends the current image zoom so one firmware step scales down accordingly.
+      ...(zoom === undefined ? {} : { zoom, ivalue: -1 }),
+    });
+  }
+
+  /**
    * Move to a stored position using the model's native absolute command.
    * Direct C31 and SoloCam movement require decoded live video. An owned control
    * connection drains temporary video; an existing viewer retains its output.
@@ -4504,6 +4565,9 @@ export class FirstPartyPpcsSession {
 
   /** Preserve provider-validated viewer ownership only for the model's admitted commands. */
   #allowsViewerPanControl(command?: number): boolean {
+    // The T8170 accepts stored-preset moves and pan/tilt steps on its own direct live route (hardware verified).
+    if (this.#options.cameraModel === "T8170" && !this.#options.homeBaseAttached
+      && this.#options.channel === 0 && (command === 6035 || command === 6030)) return true;
     return supportsViewerPanControl(this.#options.cameraModel, Boolean(this.#options.homeBaseAttached), this.#options.channel, command);
   }
 
