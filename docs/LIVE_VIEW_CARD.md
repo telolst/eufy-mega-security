@@ -75,4 +75,4 @@ The card's own wording is English for now. Entity names and option labels follow
 
 ## For developers
 
-The card is `custom_components/eufy_event_gateway/frontend/eufy-live-card.js`, plain JavaScript with no build step. `live_card.py` serves it and registers it with the frontend once per Home Assistant run, with a hash of the file in its URL so browsers fetch a fresh copy after an update. The card finds controls by translation key on the camera's device; `tests/test_live_card.py` checks those keys and the client's failure codes still match, and runs the card's request-flow tests in `tests/eufy_live_card.test.mjs` with Node.js.
+The card is `custom_components/eufy_mega_dev/frontend/eufy-live-card.js`, plain JavaScript with no build step. `live_card.py` serves it and registers it with the frontend once per Home Assistant run, with a hash of the file in its URL so browsers fetch a fresh copy after an update. The card finds controls by translation key on the camera's device; `tests/test_live_card.py` checks those keys and the client's failure codes still match, and runs the card's request-flow tests in `tests/eufy_live_card.test.mjs` with Node.js.

@@ -15,7 +15,7 @@ from test_experimental_light_buttons import EntityBoundary, ButtonBoundary, Gate
 
 def button_class():
     """Compile the shipped class while substituting only its external HA bases."""
-    source = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/button.py"
+    source = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/button.py"
     node = next(row for row in ast.parse(source.read_text()).body
                 if isinstance(row, ast.ClassDef) and row.name == "EufyQuickResponseButton")
     namespace = {"EufyGatewayEntity": EntityBoundary, "ButtonEntity": ButtonBoundary,
@@ -57,7 +57,7 @@ class QuickResponseDiscoveryTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_failed_list_waits_fifteen_minutes_before_retrying(self):
         """Refreshes neither multiply a pending read nor retry every minute after failure."""
-        source = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/button.py"
+        source = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/button.py"
         node = next(row for row in ast.parse(source.read_text()).body
                     if isinstance(row, ast.AsyncFunctionDef) and row.name == "async_setup_entry")
         now = [100.0]

@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import Mock
 
 
-_SOURCE = Path(__file__).parents[1] / 'custom_components/eufy_event_gateway/coordinator.py'
+_SOURCE = Path(__file__).parents[1] / 'custom_components/eufy_mega_dev/coordinator.py'
 _TREE = ast.parse(_SOURCE.read_text())
 _CLASS = next(n for n in _TREE.body if isinstance(n, ast.ClassDef) and n.name == 'EufyGatewayCoordinator')
 _METHODS = {'_apply_event', 'async_set_camera', 'async_set_station', '_sync_device_names', '_sync_device_name'}

@@ -22,7 +22,7 @@ class ManualFloodlightTests(unittest.IsolatedAsyncioTestCase):
 
     def test_2c_trial_starts_disabled_with_the_experimental_light_label(self):
         """Enabling gateway trials alone cannot expose an active HA light control."""
-        source = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/light.py"
+        source = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/light.py"
         tree = ast.parse(source.read_text())
         node = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Eufy2CSpotlight")
         namespace = {"EufyManualFloodlight": object}
@@ -33,7 +33,7 @@ class ManualFloodlightTests(unittest.IsolatedAsyncioTestCase):
 
     def test_2c_absolute_control_can_recover_from_expired_unknown_state(self):
         """An unknown lamp state allows a new wake only on the admitted exact trial."""
-        source = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/light.py"
+        source = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/light.py"
         tree = ast.parse(source.read_text())
         node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Eufy2CSpotlight")
 

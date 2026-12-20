@@ -21,7 +21,7 @@ from types import ModuleType, SimpleNamespace
 import unittest
 
 ROOT = Path(__file__).parents[1]
-INTEGRATION = ROOT / "custom_components/eufy_event_gateway"
+INTEGRATION = ROOT / "custom_components/eufy_mega_dev"
 CARD = INTEGRATION / "frontend/eufy-live-card.js"
 
 
@@ -148,9 +148,9 @@ def _load_live_card() -> tuple[ModuleType, type, list[tuple[object, str]]]:
     http.StaticPathConfig = StaticPathConfig
     core = ModuleType("homeassistant.core")
     core.HomeAssistant = object
-    package = ModuleType("custom_components.eufy_event_gateway")
+    package = ModuleType("custom_components.eufy_mega_dev")
     package.__path__ = []
-    const = ModuleType("custom_components.eufy_event_gateway.const")
+    const = ModuleType("custom_components.eufy_mega_dev.const")
     const.DOMAIN = "eufy_event_gateway"
     modules = {
         "homeassistant": ModuleType("homeassistant"),
@@ -159,13 +159,13 @@ def _load_live_card() -> tuple[ModuleType, type, list[tuple[object, str]]]:
         "homeassistant.components.http": http,
         "homeassistant.core": core,
         "custom_components": ModuleType("custom_components"),
-        "custom_components.eufy_event_gateway": package,
-        "custom_components.eufy_event_gateway.const": const,
+        "custom_components.eufy_mega_dev": package,
+        "custom_components.eufy_mega_dev.const": const,
     }
     previous = {name: sys.modules.get(name) for name in modules}
     sys.modules.update(modules)
     try:
-        spec = importlib.util.spec_from_file_location("custom_components.eufy_event_gateway.live_card", INTEGRATION / "live_card.py")
+        spec = importlib.util.spec_from_file_location("custom_components.eufy_mega_dev.live_card", INTEGRATION / "live_card.py")
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

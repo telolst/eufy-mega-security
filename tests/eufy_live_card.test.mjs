@@ -8,7 +8,7 @@ import { getEventListeners } from "node:events";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-const source = await readFile(new URL("../custom_components/eufy_event_gateway/frontend/eufy-live-card.js", import.meta.url), "utf8");
+const source = await readFile(new URL("../custom_components/eufy_mega_dev/frontend/eufy-live-card.js", import.meta.url), "utf8");
 const card = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 const text = card.strings(undefined);
 

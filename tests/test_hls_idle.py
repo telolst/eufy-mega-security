@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, Mock
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
-SOURCE = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/camera.py"
+SOURCE = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/camera.py"
 
 
 class HlsIdleTest(unittest.IsolatedAsyncioTestCase):

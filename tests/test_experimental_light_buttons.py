@@ -45,7 +45,7 @@ class ButtonBoundary:
 
 def button_class():
     """Compile the shipped class with only its external HA bases substituted."""
-    source = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/button.py"
+    source = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/button.py"
     tree = ast.parse(source.read_text())
     node = next(value for value in tree.body if isinstance(value, ast.ClassDef)
                 and value.name == "EufyCameraLightButton")

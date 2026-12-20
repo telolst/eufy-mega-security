@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import AsyncMock
 from urllib.parse import quote, urlsplit
 
-ROOT = Path(__file__).parents[1] / "custom_components/eufy_event_gateway"
+ROOT = Path(__file__).parents[1] / "custom_components/eufy_mega_dev"
 CONST = {}
 exec(compile(ast.Module(body=[n for n in ast.parse((ROOT / "const.py").read_text()).body
                               if isinstance(n, ast.Assign) and any(getattr(t, "id", "").startswith("NVR_LAYOUT") for t in n.targets)],

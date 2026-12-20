@@ -13,7 +13,7 @@ from typing import Any
 import unittest
 
 
-_SOURCE = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/coordinator.py"
+_SOURCE = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/coordinator.py"
 _TREE = ast.parse(_SOURCE.read_text())
 _CLASS = next(node for node in _TREE.body if isinstance(node, ast.ClassDef)
               and node.name == "EufyGatewayCoordinator")

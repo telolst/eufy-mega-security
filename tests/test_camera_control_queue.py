@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 import unittest
 
-PATH = Path(__file__).parents[1] / 'custom_components/eufy_event_gateway/camera_control_queue.py'
+PATH = Path(__file__).parents[1] / 'custom_components/eufy_mega_dev/camera_control_queue.py'
 SPEC = importlib.util.spec_from_file_location('tested_camera_queue', PATH)
 MODULE = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = MODULE

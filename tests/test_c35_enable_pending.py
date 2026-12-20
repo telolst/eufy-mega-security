@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import unittest
 
 
-ROOT = Path(__file__).parents[1] / "custom_components/eufy_event_gateway"
+ROOT = Path(__file__).parents[1] / "custom_components/eufy_mega_dev"
 SPEC = importlib.util.spec_from_file_location("c35_pending_queue", ROOT / "camera_control_queue.py")
 QUEUE = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = QUEUE

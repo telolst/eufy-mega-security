@@ -31,7 +31,7 @@ class ComponentBase:
 
 def constructors():
     """Compile complete production classes against the inert entity boundaries."""
-    root = Path(__file__).parents[1] / "custom_components/eufy_event_gateway"
+    root = Path(__file__).parents[1] / "custom_components/eufy_mega_dev"
     namespace = {"EufyGatewayEntity": CameraBase, "SwitchEntity": ComponentBase,
                  "ButtonEntity": ComponentBase}
     wanted = {"EufyCameraEnabledSwitch", "EufyAudioRecordingSwitch", "EufyCameraAiTrackingButton"}
@@ -66,7 +66,7 @@ class ExperimentalControlDefaultsTest(unittest.TestCase):
 
     def test_trial_names_survive_translation_generation(self):
         """Keep the trial label keys present in every shipped translation artifact."""
-        root = Path(__file__).parents[1] / "custom_components/eufy_event_gateway"
+        root = Path(__file__).parents[1] / "custom_components/eufy_mega_dev"
         for name in ("strings.json", "translations/en.json", "translations/da.json"):
             entities = json.loads((root / name).read_text())["entity"]
             self.assertIn("camera_audio_recording_experimental", entities["switch"])

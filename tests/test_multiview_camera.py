@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import AsyncMock
 from urllib.parse import quote, urlsplit
 
-ROOT = Path(__file__).parents[1] / "custom_components/eufy_event_gateway"
+ROOT = Path(__file__).parents[1] / "custom_components/eufy_mega_dev"
 
 
 class GatewayError(Exception):

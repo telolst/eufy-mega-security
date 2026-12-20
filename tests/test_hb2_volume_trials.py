@@ -40,7 +40,7 @@ class NumberBase:
 
 def production():
     """Compile production setup and the complete volume class with inert HA bases."""
-    path = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/number.py"
+    path = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/number.py"
     tree = ast.parse(path.read_text())
     nodes = [node for node in tree.body if isinstance(node, (ast.ClassDef, ast.AsyncFunctionDef))
              and node.name in ("EufyStationVolume", "async_setup_entry")]

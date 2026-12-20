@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import unittest
 
 
-SOURCE = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/hls_activity.py"
+SOURCE = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/hls_activity.py"
 SPEC = importlib.util.spec_from_file_location("hls_activity", SOURCE)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)

@@ -18,7 +18,7 @@ def _load_coordinator(registry: object) -> type:
     import ast
     from typing import Any
 
-    path = Path(__file__).parents[1] / "custom_components/eufy_event_gateway/coordinator.py"
+    path = Path(__file__).parents[1] / "custom_components/eufy_mega_dev/coordinator.py"
     tree = ast.parse(path.read_text())
     owner = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "EufyGatewayCoordinator")
     methods = [node for node in owner.body if isinstance(node, ast.FunctionDef) and node.name in {"_sync_device_names", "_sync_device_name"}]
